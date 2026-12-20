@@ -191,7 +191,7 @@ h1 em {
 }
 .control-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding-top: 17px;
 }
 .control {
@@ -228,6 +228,15 @@ h1 em {
 .control b,
 .control small {
   display: block;
+}
+.howto {
+  margin: 18px 0 0;
+  color: #7e94a5;
+  font:
+    11px 'DM Mono',
+    monospace;
+  line-height: 1.7;
+  letter-spacing: 0.15px;
 }
 .control b {
   font-size: 12px;
