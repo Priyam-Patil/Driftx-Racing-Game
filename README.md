@@ -1,79 +1,69 @@
-# DriftX
+# 🏎️ DriftX
 
 **Drive. Dodge. Drift. Dominate.**
 
-DriftX is a browser based, top down highway racing game built with TypeScript, Phaser, and Vite. Dodge procedural traffic, collect coins, earn near miss combos, and use nitro to extend your run.
+DriftX is a fast-paced 2D arcade racing game where players dodge traffic, collect coins, use nitro boosts, and compete against their personal best scores.
 
-## Features
+## 🚀 Live Demo
 
-- Three lane scrolling highway with procedural cars, roadside detail, and collision effects.
-- Responsive steering, acceleration, braking, drift, and rechargeable nitro.
-- Safe traffic and coin spawning, near miss scoring, combos, and progressive difficulty.
-- Countdown, pause, automatic pause on tab hiding, restart, and game over screens.
-- Keyboard and multi touch driving controls.
-- Synthesized Web Audio effects with a persistent sound preference.
-- Local statistics for high score, distance, coins, completed races, and best combo.
+🔗 [Play DriftX](https://driftx-racing-game.vercel.app/)
 
-## Controls
+## ✨ Features
 
-| Action         | Desktop                    | Touch                     |
-| -------------- | -------------------------- | ------------------------- |
-| Steer          | A / D or ← / →             | Left / right buttons      |
-| Accelerate     | W or ↑                     | GO                        |
-| Brake          | S or ↓                     | BRAKE                     |
-| Nitro          | Space                      | NITRO                     |
-| Start / replay | Focus the game, then Enter | Start button              |
-| Pause / resume | Esc or pause button        | Pause button, then Resume |
+- 🏎️ Endless arcade racing with dynamic traffic
+- ⚡ Nitro boosts and progressive difficulty
+- 🪙 Coin collection and near-miss scoring
+- 🏆 Personal best scores and persistent statistics
+- 🔊 Sound effects with ON/OFF controls
+- 📱 Responsive design and mobile touch controls
+- 🎮 Smooth gameplay and visual effects
+- ⏸️ Pause, resume, restart, and automatic pause
 
-Collect coins for 100 points each. Passing close to traffic awards a near-miss bonus; consecutive passes within four seconds increase the combo. Traffic density and speed increase with distance. Sound can be toggled in the header and is saved in this browser.
+## 🛠️ Tech Stack
 
-## Run locally
+- **TypeScript** — Game logic
+- **Phaser 3** — Game engine
+- **Vite** — Development and build tooling
+- **HTML5 & CSS3** — Responsive user interface
+- **Web Audio API** — Sound effects
+- **LocalStorage** — Persistent game statistics
+- **Vercel** — Deployment
 
-Requirements: Node.js 20 or newer and npm.
+## 🎮 Game Controls
 
-```sh
+| Action | Keyboard |
+|---|---|
+| Steer Left | A / ← |
+| Steer Right | D / → |
+| Accelerate | W / ↑ |
+| Brake | S / ↓ |
+| Nitro Boost | Space |
+| Pause / Resume | Esc |
+
+Mobile players can use the built-in touch controls.
+
+## 📦 Local Setup
+
+```bash
+git clone https://github.com/Priyam-Patil/Driftx-Racing-Game.git
+cd Driftx-Racing-Game
 npm ci
 npm run dev
 ```
 
-Vite prints the local development URL when the server starts.
+## 🧪 Testing & Build
 
-## Commands
-
-```sh
-npm run typecheck
-npm run lint
-npm run format:check
+```bash
 npm test
 npm run build
-npm run preview
 ```
 
-The production output is written to `dist/`. Vercel can deploy it with the Vite preset, `npm ci`, `npm run build`, and `dist` as the output directory. No environment variables, backend, or external services are required.
+## 👨‍💻 Developer
 
-## Project layout
+**Priyam Patil**
 
-```text
-src/
-  game/
-    audio/       Web Audio effects and engine sound
-    config/      Gameplay constants
-    entities/    Player, traffic, and coin graphics
-    scenes/      Phaser game flow and HUD
-    storage/     Sound preference and local statistics
-    systems/     Scoring, input, countdown, and tests
-    world/       Road and roadside environment
-  main.ts        Browser entry point
-  style.css      Responsive interface and touch controls
-public/
-  driftx.svg     Original DriftX favicon
-```
+[GitHub](https://github.com/Priyam-Patil)
 
-## Verification notes
+---
 
-The automated suite covers core scoring, nitro, difficulty, persistence, countdown, sound preference, and shared input logic. Browser and device performance depend on the local browser and hardware; no fixed frame rate is promised.
-
-## Links
-
-- Source repository: [Priyam-Patil/Driftx-Racing-Game](https://github.com/Priyam-Patil/Driftx-Racing-Game)
-- Live demo: not deployed yet.
+🏁 **DriftX — Drive. Dodge. Drift. Dominate.**
