@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../audio/SoundManager';
 import { Coin } from '../entities/Coin';
 import { Vehicle, type VehicleKind } from '../entities/Vehicle';
 import { GAME } from '../config/constants';
@@ -14,9 +15,11 @@ import {
   type RunState,
 } from '../systems/gameplay';
 import { completeRace, loadStats, saveStats, type PersistentStats } from '../storage/stats';
+import { countdownLabel } from '../systems/countdown';
+import { InputState, type ControlAction } from '../systems/inputState';
 import { Road } from '../world/Road';
 
-type Mode = 'menu' | 'playing' | 'paused' | 'over';
+type Mode = 'menu' | 'countdown' | 'playing' | 'paused' | 'over';
 const LANES = [270, 450, 630];
 const TRAFFIC_KINDS: VehicleKind[] = ['sedan', 'sport', 'suv', 'truck'];
 
@@ -27,6 +30,8 @@ export class MainScene extends Phaser.Scene {
   private trafficPool: Vehicle[] = [];
   private coins: Coin[] = [];
   private collected = new Set<string>();
+  private readonly inputState = new InputState();
+  private readonly touchHandlers: Array<() => void> = [];
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private mode: Mode = 'menu';
   private run: RunState = createRun();
@@ -48,6 +53,24 @@ export class MainScene extends Phaser.Scene {
   private overlay!: Phaser.GameObjects.Container;
   private shade!: Phaser.GameObjects.Rectangle;
   private pauseButton!: Phaser.GameObjects.Text;
+  private soundButton!: Phaser.GameObjects.Text;
+  private countdownText!: Phaser.GameObjects.Text;
+  private countdownElapsed = 0;
+  private countdownWasPaused = false;
+  private lastCueAt = 0;
+  private wasBoosting = false;
+  private overlaySoundListener?: (event: Event) => void;
+
+  private readonly onSoundChange = (event: Event): void => {
+    const enabled = (event as CustomEvent<{ enabled: boolean }>).detail.enabled;
+    if (this.soundButton?.active) this.soundButton.setText(enabled ? '◖))' : '◖×');
+  };
+
+  private readonly onVisibilityChange = (): void => {
+    if (document.hidden) this.autoPause();
+  };
+
+  private readonly onWindowBlur = (): void => this.autoPause();
 
   constructor() {
     super('main');
@@ -67,7 +90,7 @@ export class MainScene extends Phaser.Scene {
     this.hud = this.add
       .text(20, 16, '', {
         fontFamily: 'Arial',
-        fontSize: '13px',
+        fontSize: window.innerWidth <= 700 ? '22px' : '13px',
         color: '#eff8ff',
         fontStyle: 'bold',
         lineSpacing: 5,
@@ -89,7 +112,7 @@ export class MainScene extends Phaser.Scene {
     this.comboText = this.add
       .text(450, 88, '', {
         fontFamily: 'Arial',
-        fontSize: '15px',
+        fontSize: window.innerWidth <= 700 ? '23px' : '15px',
         color: '#ffbf68',
         fontStyle: 'bold',
         align: 'center',
@@ -110,15 +133,51 @@ export class MainScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .setVisible(false);
     this.pauseButton.on('pointerdown', () => {
-      if (this.mode === 'playing') this.pause();
+      audio.play('click');
+      if (this.mode === 'playing' || this.mode === 'countdown') this.pause();
     });
     this.shade = this.add
       .rectangle(450, 300, 900, 600, 0x050b12, 0.76)
       .setDepth(20)
       .setVisible(false);
     this.overlay = this.add.container(450, 300).setDepth(21).setVisible(false);
+    this.countdownText = this.add
+      .text(450, 300, '3', {
+        fontFamily: 'Arial',
+        fontSize: '92px',
+        color: '#f1f5f9',
+        fontStyle: 'bold',
+        stroke: '#101827',
+        strokeThickness: 8,
+      })
+      .setOrigin(0.5)
+      .setDepth(22)
+      .setVisible(false);
+    this.soundButton = this.add
+      .text(797, 17, audio.isEnabled() ? '◖))' : '◖×', {
+        fontFamily: 'Arial',
+        fontSize: '15px',
+        color: '#dceaf2',
+        backgroundColor: '#263646',
+        padding: { left: 8, right: 8, top: 8, bottom: 8 },
+      })
+      .setOrigin(1, 0)
+      .setDepth(9)
+      .setInteractive({ useHandCursor: true })
+      .setVisible(false);
+    this.soundButton.on('pointerdown', () => audio.toggle());
+    this.bindTouchControls();
+    window.addEventListener('driftx:soundchange', this.onSoundChange);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    window.addEventListener('blur', this.onWindowBlur);
     this.events.once('shutdown', () => {
       this.input.keyboard?.removeAllKeys(true);
+      window.removeEventListener('driftx:soundchange', this.onSoundChange);
+      document.removeEventListener('visibilitychange', this.onVisibilityChange);
+      window.removeEventListener('blur', this.onWindowBlur);
+      if (this.overlaySoundListener)
+        window.removeEventListener('driftx:soundchange', this.overlaySoundListener);
+      for (const cleanup of this.touchHandlers) cleanup();
     });
     this.showMenu();
   }
@@ -126,21 +185,45 @@ export class MainScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     const dt = Math.min(delta / 1000, 0.04);
     if (Phaser.Input.Keyboard.JustDown(this.keys.ESC)) {
-      if (this.mode === 'playing') this.pause();
+      if (this.mode === 'playing' || this.mode === 'countdown') this.pause();
       else if (this.mode === 'paused') this.resume();
     }
+    if (this.mode === 'countdown') {
+      this.updateCountdown(dt);
+      return;
+    }
     if (this.mode !== 'playing') return;
-    const accelerate = this.keys.W.isDown || this.keys.UP.isDown;
-    const braking = this.keys.S.isDown || this.keys.DOWN.isDown;
-    const boostPressed = this.keys.SPACE.isDown && this.run.nitro > 0;
+    const controls = this.inputState.combine({
+      left: this.keys.A.isDown || this.keys.LEFT.isDown,
+      right: this.keys.D.isDown || this.keys.RIGHT.isDown,
+      accelerate: this.keys.W.isDown || this.keys.UP.isDown,
+      brake: this.keys.S.isDown || this.keys.DOWN.isDown,
+      nitro: this.keys.SPACE.isDown,
+    });
+    const accelerate = controls.accelerate;
+    const braking = controls.brake;
+    const boostPressed = controls.nitro && this.run.nitro > 0;
+    if (boostPressed && !this.wasBoosting) audio.play('nitro');
+    this.wasBoosting = boostPressed;
     this.run.nitro = updateNitro(this.run.nitro, boostPressed, dt);
     this.speed = stepSpeed(this.speed, accelerate, braking, boostPressed, this.run.distance, dt);
     const difficulty = difficultyAt(this.run.distance);
+    audio.setEngineRunning(true, this.speed);
+    if (time - this.lastCueAt > 420) {
+      if (accelerate) {
+        audio.play('accelerate', this.speed);
+        this.lastCueAt = time;
+      } else if (braking) {
+        audio.play('brake');
+        this.lastCueAt = time;
+      } else if ((controls.left || controls.right) && this.speed > 190) {
+        audio.play('drift');
+        this.lastCueAt = time;
+      }
+    }
     this.player.setBoosting(boostPressed);
     this.drawSpeedLines(time, boostPressed);
-    const steer =
-      Number(this.keys.D.isDown || this.keys.RIGHT.isDown) -
-      Number(this.keys.A.isDown || this.keys.LEFT.isDown);
+    const steer = Number(controls.right) - Number(controls.left);
     this.player.drive(steer, this.speed, dt);
     if (this.player.x < 185 || this.player.x > 715) {
       this.crash();
@@ -166,13 +249,19 @@ export class MainScene extends Phaser.Scene {
 
   private start(): void {
     this.game.canvas.focus({ preventScroll: true });
-    this.mode = 'playing';
+    void audio.unlock();
+    this.mode = 'countdown';
     this.run = createRun();
     this.speed = 180;
     this.spawnAt = 0.7;
     this.coinSpawnAt = 1.8;
     this.collected.clear();
     this.speedLines.clear();
+    this.resetControls();
+    this.countdownElapsed = 0;
+    this.countdownWasPaused = false;
+    this.countdownText.setText('3').setAlpha(1).setScale(1).setVisible(true);
+    audio.play('countdown');
     this.traffic.forEach((car) => {
       car.setVisible(false);
       car.setActive(false);
@@ -189,9 +278,36 @@ export class MainScene extends Phaser.Scene {
     this.nitroBar.setVisible(true);
     this.nitroLabel.setVisible(true);
     this.pauseButton.setVisible(true);
+    this.soundButton.setVisible(true);
     this.comboText.setVisible(false);
+    this.setSession('GET READY');
     this.updateHud();
-    this.setSession('IN DRIVE');
+  }
+
+  private updateCountdown(dt: number): void {
+    const previous = countdownLabel(this.countdownElapsed);
+    this.countdownElapsed += dt;
+    const current = countdownLabel(this.countdownElapsed);
+    if (current === previous) return;
+    if (current === 'DRIVE') {
+      this.mode = 'playing';
+      this.countdownText.setVisible(false);
+      this.soundButton.setVisible(true);
+      this.setSession('IN DRIVE');
+      audio.play('start');
+      audio.setEngineRunning(true, this.speed);
+      return;
+    }
+    this.countdownText.setText(current).setAlpha(0).setScale(0.7).setVisible(true);
+    this.tweens.add({
+      targets: this.countdownText,
+      alpha: 1,
+      scale: 1,
+      duration: 180,
+      ease: 'Back.Out',
+    });
+    if (current === 'GO') audio.play('start');
+    else audio.play('countdown');
   }
 
   private spawnTraffic(): void {
@@ -296,6 +412,9 @@ export class MainScene extends Phaser.Scene {
   private crash(): void {
     if (this.mode !== 'playing') return;
     this.mode = 'over';
+    this.resetControls();
+    audio.setEngineRunning(false);
+    audio.play('collision');
     this.player.setVisible(false).setBoosting(false);
     this.speedLines.clear();
     this.cameras.main.shake(160, 0.006);
@@ -328,27 +447,49 @@ export class MainScene extends Phaser.Scene {
   }
 
   private pause(): void {
-    if (this.mode !== 'playing') return;
+    if (this.mode !== 'playing' && this.mode !== 'countdown') return;
+    this.countdownWasPaused = this.mode === 'countdown';
     this.mode = 'paused';
+    this.countdownText.setVisible(false);
+    this.resetControls();
     this.player.setBoosting(false);
     this.speedLines.clear();
+    audio.setEngineRunning(false);
     this.pauseButton.setVisible(false);
-    this.showCard('PAUSED', 'YOUR RUN IS ON HOLD.', 'RESUME DRIVE', () => this.resume(), true);
+    this.soundButton.setVisible(false);
+    this.showCard(
+      'PAUSED',
+      'YOUR RUN IS ON HOLD.',
+      'RESUME DRIVE',
+      () => this.resume(),
+      true,
+      () => this.start(),
+    );
     this.setSession('PAUSED');
   }
 
   private resume(): void {
     if (this.mode !== 'paused') return;
-    this.mode = 'playing';
+    this.mode = this.countdownWasPaused ? 'countdown' : 'playing';
     this.overlay.setVisible(false);
     this.shade.setVisible(false);
     this.pauseButton.setVisible(true);
+    this.soundButton.setVisible(!this.countdownWasPaused);
     this.game.canvas.focus({ preventScroll: true });
-    this.setSession('IN DRIVE');
+    if (!this.countdownWasPaused) {
+      this.setSession('IN DRIVE');
+      audio.setEngineRunning(true, this.speed);
+    } else {
+      this.countdownText.setVisible(true);
+      this.setSession('GET READY');
+    }
   }
 
   private showMenu(): void {
     this.mode = 'menu';
+    this.resetControls();
+    audio.setEngineRunning(false);
+    this.countdownText.setVisible(false);
     this.player.setBoosting(false);
     this.speedLines.clear();
     this.player.setVisible(false);
@@ -363,6 +504,7 @@ export class MainScene extends Phaser.Scene {
     this.nitroLabel.setVisible(false);
     this.comboText.setVisible(false);
     this.pauseButton.setVisible(false);
+    this.soundButton.setVisible(false);
     this.showCard(
       'DRIFTX',
       `BEST ${this.stats.highScore.toLocaleString()}   /   RACES ${this.stats.racesCompleted}   /   COINS ${this.stats.totalCoins}`,
@@ -380,6 +522,9 @@ export class MainScene extends Phaser.Scene {
     this.nitroLabel.setVisible(false);
     this.comboText.setVisible(false);
     this.pauseButton.setVisible(false);
+    this.soundButton.setVisible(false);
+    audio.play('gameOver');
+    if (newBest) audio.play('highScore');
     this.showCard('RUN ENDED', details, 'PLAY AGAIN', () => this.start(), true);
   }
 
@@ -389,14 +534,34 @@ export class MainScene extends Phaser.Scene {
     label: string,
     action: () => void,
     includeMenu: boolean,
+    restartAction?: () => void,
   ): void {
+    if (this.overlaySoundListener)
+      window.removeEventListener('driftx:soundchange', this.overlaySoundListener);
     this.overlay.removeAll(true);
     this.shade.setVisible(true);
     this.overlay.setVisible(true);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.overlay.setAlpha(0.25).setScale(0.98);
+      this.tweens.add({
+        targets: this.overlay,
+        alpha: 1,
+        scale: 1,
+        duration: 180,
+        ease: 'Sine.Out',
+      });
+    }
+    const mobile = window.innerWidth <= 700;
     const titleText = this.add
       .text(0, -112, title, {
         fontFamily: 'Arial',
-        fontSize: title === 'DRIFTX' ? '48px' : '36px',
+        fontSize: mobile
+          ? title === 'DRIFTX'
+            ? '66px'
+            : '52px'
+          : title === 'DRIFTX'
+            ? '48px'
+            : '36px',
         color: '#f3f8fc',
         fontStyle: 'bold',
         letterSpacing: 3,
@@ -405,22 +570,43 @@ export class MainScene extends Phaser.Scene {
     const sub = this.add
       .text(0, -43, subtitle, {
         fontFamily: 'Arial',
-        fontSize: '13px',
+        fontSize: mobile ? '22px' : '13px',
         color: '#a9bdcc',
         align: 'center',
         lineSpacing: 9,
         letterSpacing: 0.5,
       })
       .setOrigin(0.5);
-    const y = title === 'DRIFTX' ? 36 : 72;
-    const buttonX = includeMenu ? -100 : 0;
+    const y = title === 'DRIFTX' ? 36 : restartAction ? 50 : 72;
+    const buttonX = mobile
+      ? restartAction
+        ? -245
+        : includeMenu
+          ? -145
+          : 0
+      : restartAction
+        ? -154
+        : includeMenu
+          ? -100
+          : 0;
+    const buttonWidth = mobile
+      ? restartAction
+        ? 205
+        : includeMenu
+          ? 265
+          : 300
+      : restartAction
+        ? 136
+        : includeMenu
+          ? 174
+          : 190;
     const button = this.add
-      .rectangle(buttonX, y, includeMenu ? 174 : 190, 44, 0x06c5da)
+      .rectangle(buttonX, y, buttonWidth, mobile ? 60 : 44, 0x06c5da)
       .setInteractive({ useHandCursor: true });
     const buttonText = this.add
       .text(buttonX, y, label, {
         fontFamily: 'Arial',
-        fontSize: '12px',
+        fontSize: mobile ? '20px' : '12px',
         color: '#06121d',
         fontStyle: 'bold',
         letterSpacing: 1,
@@ -428,17 +614,42 @@ export class MainScene extends Phaser.Scene {
       .setOrigin(0.5);
     button.on('pointerover', () => button.setFillStyle(0x71efff));
     button.on('pointerout', () => button.setFillStyle(0x06c5da));
-    button.on('pointerdown', action);
+    button.on('pointerdown', () => {
+      audio.play('click');
+      action();
+    });
     this.overlay.add([titleText, sub, button, buttonText]);
+    if (restartAction) {
+      const restart = this.add
+        .rectangle(0, y, mobile ? 205 : 136, mobile ? 60 : 44, 0x27384a)
+        .setStrokeStyle(1, 0x4b6579)
+        .setInteractive({ useHandCursor: true });
+      const restartText = this.add
+        .text(0, y, 'RESTART', {
+          fontFamily: 'Arial',
+          fontSize: mobile ? '18px' : '12px',
+          color: '#e2edf3',
+          fontStyle: 'bold',
+          letterSpacing: 1,
+        })
+        .setOrigin(0.5);
+      restart.on('pointerdown', () => {
+        audio.play('click');
+        restartAction();
+      });
+      this.overlay.add([restart, restartText]);
+    }
     if (includeMenu) {
+      const menuX = mobile ? (restartAction ? 245 : 145) : restartAction ? 154 : 100;
+      const menuWidth = mobile ? (restartAction ? 205 : 265) : restartAction ? 136 : 174;
       const back = this.add
-        .rectangle(100, y, 174, 44, 0x253544)
+        .rectangle(menuX, y, menuWidth, mobile ? 60 : 44, 0x253544)
         .setStrokeStyle(1, 0x526574)
         .setInteractive({ useHandCursor: true });
       const backText = this.add
-        .text(100, y, 'MAIN MENU', {
+        .text(menuX, y, 'MAIN MENU', {
           fontFamily: 'Arial',
-          fontSize: '12px',
+          fontSize: mobile ? '18px' : '12px',
           color: '#dce7ee',
           fontStyle: 'bold',
           letterSpacing: 1,
@@ -446,17 +657,44 @@ export class MainScene extends Phaser.Scene {
         .setOrigin(0.5);
       back.on('pointerover', () => back.setFillStyle(0x344a5d));
       back.on('pointerout', () => back.setFillStyle(0x253544));
-      back.on('pointerdown', () => this.showMenu());
+      back.on('pointerdown', () => {
+        audio.play('click');
+        this.showMenu();
+      });
       this.overlay.add([back, backText]);
+    }
+    if (title === 'PAUSED' || title === 'RUN ENDED') {
+      const sound = this.add
+        .text(0, restartAction ? 112 : 132, audio.isEnabled() ? '◖))  SOUND ON' : '◖×  SOUND OFF', {
+          fontFamily: 'Arial',
+          fontSize: mobile ? '18px' : '11px',
+          color: '#c6d8e4',
+          backgroundColor: '#1e293b',
+          padding: { left: 10, right: 10, top: 7, bottom: 7 },
+        })
+        .setOrigin(0.5)
+        .setInteractive({ useHandCursor: true });
+      sound.on('pointerdown', () => audio.toggle());
+      this.overlaySoundListener = (event: Event): void => {
+        const enabled = (event as CustomEvent<{ enabled: boolean }>).detail.enabled;
+        sound.setText(enabled ? '◖))  SOUND ON' : '◖×  SOUND OFF');
+      };
+      window.addEventListener('driftx:soundchange', this.overlaySoundListener);
+      this.overlay.add(sound);
     }
     if (title === 'DRIFTX') {
       const hint = this.add
-        .text(0, 104, '← → STEER     ↑ ACCELERATE     SPACE NITRO     ESC PAUSE', {
-          fontFamily: 'Arial',
-          fontSize: '10px',
-          color: '#d5e2ec',
-          letterSpacing: 0.4,
-        })
+        .text(
+          0,
+          mobile ? 110 : 104,
+          'A / ←  D / → STEER     W / ↑ GO     S / ↓ BRAKE     SPACE NITRO     ESC PAUSE',
+          {
+            fontFamily: 'Arial',
+            fontSize: mobile ? '15px' : '10px',
+            color: '#d5e2ec',
+            letterSpacing: 0.4,
+          },
+        )
         .setOrigin(0.5);
       this.overlay.add(hint);
     }
@@ -464,13 +702,16 @@ export class MainScene extends Phaser.Scene {
 
   private updateHud(): void {
     const score = scoreFor(this.run);
+    const mobile = window.innerWidth <= 700;
     this.hud.setText(
-      `SPEED ${Math.round(this.speed / 3.6)} KM/H       SCORE ${score.toLocaleString()}       BEST ${Math.max(this.stats.highScore, score).toLocaleString()}\nDISTANCE ${(this.run.distance / 1000).toFixed(2)} KM       COINS ${this.run.coins}       TOTAL ${this.stats.totalCoins}`,
+      mobile
+        ? `SPEED ${Math.round(this.speed / 3.6)} KM/H    SCORE ${score.toLocaleString()}\nBEST ${Math.max(this.stats.highScore, score).toLocaleString()}    DIST ${(this.run.distance / 1000).toFixed(2)} KM\nCOINS ${this.run.coins}    TOTAL ${this.stats.totalCoins}`
+        : `SPEED ${Math.round(this.speed / 3.6)} KM/H       SCORE ${score.toLocaleString()}       BEST ${Math.max(this.stats.highScore, score).toLocaleString()}\nDISTANCE ${(this.run.distance / 1000).toFixed(2)} KM       COINS ${this.run.coins}       TOTAL ${this.stats.totalCoins}`,
     );
     const x = 20;
-    const y = 61;
-    const w = 150;
-    const h = 8;
+    const y = mobile ? 91 : 61;
+    const w = mobile ? 250 : 150;
+    const h = mobile ? 14 : 8;
     this.nitroBar
       .clear()
       .fillStyle(0x263b4d, 0.9)
@@ -478,6 +719,7 @@ export class MainScene extends Phaser.Scene {
       .fillStyle(0x09cfe1, 1)
       .fillRoundedRect(x, y, w * this.run.nitro, h, 4);
     this.nitroBar.lineStyle(1, 0x8feff5, 0.55).strokeRoundedRect(x, y, w, h, 4);
+    this.nitroLabel.setPosition(mobile ? 285 : 179, mobile ? 88 : 58).setFontSize(mobile ? 18 : 9);
     this.comboText.setVisible(this.run.combo > 0);
   }
 
@@ -505,6 +747,52 @@ export class MainScene extends Phaser.Scene {
       duration: 650,
       onComplete: () => notice.destroy(),
     });
+  }
+
+  private bindTouchControls(): void {
+    document
+      .querySelectorAll<HTMLButtonElement>('.touch-control[data-control]')
+      .forEach((button) => {
+        const action = button.dataset.control as ControlAction;
+        const down = (event: PointerEvent): void => {
+          if (this.mode !== 'playing' || !action) return;
+          event.preventDefault();
+          this.inputState.press(action, event.pointerId);
+          button.classList.add('is-pressed');
+          try {
+            button.setPointerCapture(event.pointerId);
+          } catch {
+            // Embedded browsers may not support pointer capture.
+          }
+        };
+        const release = (event: PointerEvent): void => {
+          this.inputState.release(event.pointerId);
+          button.classList.toggle('is-pressed', this.inputState.isPressed(action));
+        };
+        button.addEventListener('pointerdown', down, { passive: false });
+        button.addEventListener('pointerup', release);
+        button.addEventListener('pointercancel', release);
+        button.addEventListener('lostpointercapture', release);
+        this.touchHandlers.push(() => {
+          button.removeEventListener('pointerdown', down);
+          button.removeEventListener('pointerup', release);
+          button.removeEventListener('pointercancel', release);
+          button.removeEventListener('lostpointercapture', release);
+        });
+      });
+  }
+
+  private resetControls(): void {
+    this.inputState.reset();
+    Object.values(this.keys ?? {}).forEach((key) => key.reset());
+    document
+      .querySelectorAll('.touch-control.is-pressed')
+      .forEach((button) => button.classList.remove('is-pressed'));
+  }
+
+  private autoPause(): void {
+    this.resetControls();
+    if (this.mode === 'playing' || this.mode === 'countdown') this.pause();
   }
 
   private setSession(value: string): void {
