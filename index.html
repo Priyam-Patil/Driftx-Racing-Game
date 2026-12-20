@@ -17,6 +17,14 @@
         >
         <div class="top-tag">ARCADE / 01</div>
         <button
+          id="control-settings"
+          class="control-settings"
+          type="button"
+          aria-label="Driving settings"
+        >
+          <span aria-hidden="true">⚙</span><span class="settings-label">SETTINGS</span>
+        </button>
+        <button
           class="sound-toggle"
           id="sound-toggle"
           type="button"
@@ -26,6 +34,28 @@
           <span aria-hidden="true">◖))</span><span class="sound-label">SOUND ON</span>
         </button>
       </header>
+      <dialog id="motion-dialog" aria-labelledby="motion-title">
+        <form method="dialog" class="motion-panel">
+          <div class="motion-heading">
+            <h2 id="motion-title">Driving settings</h2>
+            <button type="submit" aria-label="Close settings">✕</button>
+          </div>
+          <p>Choose how you steer on mobile.</p>
+          <div class="motion-modes">
+            <button type="button" id="button-mode">Button Steering</button
+            ><button type="button" id="tilt-mode">Tilt Steering</button>
+          </div>
+          <label class="motion-option"
+            >Tilt sensitivity
+            <input id="tilt-sensitivity" type="range" min="0.5" max="2" step="0.1" value="1"
+          /></label>
+          <button type="button" id="tilt-calibrate">Recalibrate neutral</button>
+          <label class="motion-option"
+            ><input id="auto-acceleration" type="checkbox" /> Auto Acceleration</label
+          >
+          <p id="motion-message" role="status" aria-live="polite"></p>
+        </form>
+      </dialog>
       <main class="shell">
         <section class="intro">
           <div class="eyebrow"><i></i> HIGHWAY SERIES <span>—</span> ENDLESS RUN</div>

@@ -17,6 +17,7 @@ import {
 import { completeRace, loadStats, saveStats, type PersistentStats } from '../storage/stats';
 import { countdownLabel } from '../systems/countdown';
 import { InputState, type ControlAction } from '../systems/inputState';
+import { motion, shouldAccelerate } from '../systems/motionControls';
 import { Road } from '../world/Road';
 import {
   canSpawnTrafficInLane,
@@ -78,6 +79,9 @@ export class MainScene extends Phaser.Scene {
   };
 
   private readonly onWindowBlur = (): void => this.autoPause();
+  private readonly onOpenSettings = (): void => {
+    if (this.mode === 'playing' || this.mode === 'countdown') this.pause();
+  };
   private readonly onViewportChange = (): void => {
     this.setTouchControlsVisible(this.mode === 'playing');
     this.layoutViewport();
@@ -223,6 +227,7 @@ export class MainScene extends Phaser.Scene {
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     window.addEventListener('blur', this.onWindowBlur);
     window.addEventListener('keydown', this.onPauseKeyDown);
+    window.addEventListener('driftx:opensettings', this.onOpenSettings);
     this.scale.on('resize', this.onViewportChange);
     this.events.once('shutdown', () => {
       this.input.keyboard?.removeAllKeys(true);
@@ -230,6 +235,8 @@ export class MainScene extends Phaser.Scene {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
       window.removeEventListener('blur', this.onWindowBlur);
       window.removeEventListener('keydown', this.onPauseKeyDown);
+      window.removeEventListener('driftx:opensettings', this.onOpenSettings);
+      motion.setActive(false);
       this.scale.off('resize', this.onViewportChange);
       if (this.overlaySoundListener)
         window.removeEventListener('driftx:soundchange', this.overlaySoundListener);
@@ -252,7 +259,13 @@ export class MainScene extends Phaser.Scene {
       brake: this.keys.S.isDown || this.keys.DOWN.isDown,
       nitro: this.keys.SPACE.isDown,
     });
-    const accelerate = controls.accelerate;
+    const mobileControls =
+      window.innerWidth <= 700 || window.matchMedia('(pointer: coarse)').matches;
+    const accelerate = shouldAccelerate(
+      controls.accelerate,
+      mobileControls && motion.preferences.autoAccelerate,
+      controls.brake,
+    );
     const braking = controls.brake;
     const boostPressed = controls.nitro && this.run.nitro > 0;
     if (boostPressed && !this.wasBoosting) audio.play('nitro');
@@ -275,7 +288,11 @@ export class MainScene extends Phaser.Scene {
     }
     this.player.setBoosting(boostPressed);
     this.drawSpeedLines(time, boostPressed);
-    const steer = Number(controls.right) - Number(controls.left);
+    const steer = Phaser.Math.Clamp(
+      Number(controls.right) - Number(controls.left) + motion.steer(dt),
+      -1,
+      1,
+    );
     this.player.drive(steer, this.speed, dt);
     const road = roadLayoutForWidth(this.scale.width);
     if (
@@ -308,6 +325,7 @@ export class MainScene extends Phaser.Scene {
     this.setImmersiveMode(true);
     void audio.unlock();
     this.mode = 'countdown';
+    motion.setActive(false);
     this.run = createRun();
     this.speed = 180;
     this.spawnAt = 0.7;
@@ -351,6 +369,7 @@ export class MainScene extends Phaser.Scene {
     if (current === previous) return;
     if (current === 'DRIVE') {
       this.mode = 'playing';
+      motion.setActive(true);
       this.countdownText.setVisible(false);
       this.setTouchControlsVisible(true);
       this.setSession('IN DRIVE');
@@ -521,6 +540,7 @@ export class MainScene extends Phaser.Scene {
   }
 
   private pause(): void {
+    motion.setActive(false);
     if (this.mode !== 'playing' && this.mode !== 'countdown') return;
     this.countdownWasPaused = this.mode === 'countdown';
     this.mode = 'paused';
@@ -545,6 +565,7 @@ export class MainScene extends Phaser.Scene {
   private resume(): void {
     if (this.mode !== 'paused') return;
     this.mode = this.countdownWasPaused ? 'countdown' : 'playing';
+    motion.setActive(!this.countdownWasPaused);
     this.overlay.setVisible(false);
     this.shade.setVisible(false);
     this.soundButton.setVisible(!this.countdownWasPaused && !this.isImmersiveMode());
@@ -561,6 +582,7 @@ export class MainScene extends Phaser.Scene {
 
   private showMenu(): void {
     this.mode = 'menu';
+    motion.setActive(false);
     this.setImmersiveMode(false);
     this.resetControls();
     audio.setEngineRunning(false);
@@ -591,6 +613,7 @@ export class MainScene extends Phaser.Scene {
   }
 
   private showGameOver(score: number, newBest: boolean): void {
+    motion.setActive(false);
     const details = `SCORE ${score.toLocaleString()}  ·  BEST ${this.stats.highScore.toLocaleString()}\nDISTANCE ${(this.run.distance / 1000).toFixed(2)} KM  ·  COINS ${this.run.coins}\nNEAR MISSES ${this.run.nearMisses}  ·  BEST COMBO ×${this.run.bestCombo}${newBest ? '\nNEW HIGH SCORE' : ''}`;
     this.hud.setVisible(false);
     this.nitroBar.setVisible(false);

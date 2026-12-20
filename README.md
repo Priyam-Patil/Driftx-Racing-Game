@@ -28,14 +28,14 @@ DriftX is a fast-paced 2D endless arcade racing game featuring immersive fullscr
 
 ### 💻 Desktop Controls
 
-| Action | Keyboard |
-|---|---|
-| ⬅️ Steer Left | A / ← |
-| ➡️ Steer Right | D / → |
-| ⬆️ Accelerate | W / ↑ |
-| 🛑 Brake | S / ↓ |
-| ⚡ Nitro Boost | Space |
-| ⏸️ Pause / Resume | Esc |
+| Action            | Keyboard |
+| ----------------- | -------- |
+| ⬅️ Steer Left     | A / ←    |
+| ➡️ Steer Right    | D / →    |
+| ⬆️ Accelerate     | W / ↑    |
+| 🛑 Brake          | S / ↓    |
+| ⚡ Nitro Boost    | Space    |
+| ⏸️ Pause / Resume | Esc      |
 
 ### 📱 Mobile Controls
 
@@ -46,17 +46,19 @@ DriftX is a fast-paced 2D endless arcade racing game featuring immersive fullscr
 
 Designed for comfortable touch-based gameplay with fullscreen support and simultaneous touch inputs.
 
+Open Driving settings before a race or while paused to choose Button Steering or Tilt Steering. Tilt Steering asks for motion permission where required, calibrates to the current phone position, and offers sensitivity and recalibration controls. If motion data is unavailable, Button Steering resumes automatically. Auto Acceleration is optional, and braking takes priority. These preferences stay in this browser.
+
 ## 🛠️ Technology Stack
 
-| Technology | Purpose |
-|---|---|
-| 🔷 TypeScript | Game logic and development |
-| 🎮 Phaser 3 | Game engine and physics |
-| ⚡ Vite | Development and build tooling |
-| 🎨 HTML5 & CSS3 | Responsive user interface |
-| 🔊 Web Audio API | Game sound effects |
-| 💾 LocalStorage | Persistent game statistics |
-| 🚀 Vercel | Production deployment |
+| Technology       | Purpose                       |
+| ---------------- | ----------------------------- |
+| 🔷 TypeScript    | Game logic and development    |
+| 🎮 Phaser 3      | Game engine and physics       |
+| ⚡ Vite          | Development and build tooling |
+| 🎨 HTML5 & CSS3  | Responsive user interface     |
+| 🔊 Web Audio API | Game sound effects            |
+| 💾 LocalStorage  | Persistent game statistics    |
+| 🚀 Vercel        | Production deployment         |
 
 ## ⚙️ Local Installation
 
