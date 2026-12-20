@@ -3,8 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#07111e" />
+    <meta name="theme-color" content="#101827" />
     <meta name="description" content="DriftX — Drive. Dodge. Drift. Dominate." />
+    <link rel="icon" type="image/svg+xml" href="/driftx.svg" />
     <title>DriftX — Drive. Dodge. Drift. Dominate.</title>
   </head>
   <body>
@@ -29,7 +30,7 @@
         <section class="intro">
           <div class="eyebrow"><i></i> HIGHWAY SERIES <span>—</span> ENDLESS RUN</div>
           <h1>Drive. Dodge.<br /><em>Dominate.</em></h1>
-          <p>Find your line. Own the road.</p>
+          <p>Drive. Dodge. Drift. Dominate.</p>
           <div class="stats">
             <div><strong>∞</strong><small>OPEN ROAD</small></div>
             <b></b>
@@ -38,10 +39,22 @@
         </section>
         <section class="game-panel" aria-label="DriftX racing game">
           <div class="panel-head">
-            <span><i></i> LIVE SESSION</span><span id="session-label">READY</span>
+            <span><i></i> LIVE SESSION</span>
+            <span class="session-actions">
+              <button
+                id="game-pause"
+                class="game-pause"
+                type="button"
+                aria-label="Pause race"
+                hidden
+              >
+                Ⅱ PAUSE
+              </button>
+              <span id="session-label">READY</span>
+            </span>
           </div>
           <div id="game" class="game"></div>
-          <div class="touch-controls" aria-label="Touch driving controls">
+          <div class="touch-controls" role="group" aria-label="Touch driving controls" hidden>
             <button class="touch-control" type="button" data-control="left" aria-label="Steer left">
               ←
             </button>
@@ -81,7 +94,7 @@
           <div class="panel-foot">
             <span>DRIVER <b>01</b></span
             ><span>SECTOR <b>∞</b></span
-            ><span>DRIFTX / 2025</span>
+            ><span>DRIFTX / HIGHWAY</span>
           </div>
         </section>
         <section class="controls">
@@ -112,7 +125,8 @@
           </div>
           <p class="howto">
             Collect coins for bonus points. Slip past traffic for near misses and build a combo.
-            Traffic gets denser as your distance grows.
+            Traffic gets denser with distance. Focus the game and press Enter to start, resume, or
+            replay; while paused or ended, R restarts and M returns to menu.
           </p>
         </section>
       </main>

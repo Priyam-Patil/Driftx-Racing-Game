@@ -17,6 +17,7 @@ export class Game {
         height: 600,
       },
       scene: [MainScene],
+      audio: { noAudio: true },
       render: { antialias: true, pixelArt: false, roundPixels: true },
       fps: { target: 60, forceSetTimeOut: false },
     });

@@ -251,6 +251,29 @@ h1 em {
 .panel-head #session-label {
   color: #e3edf3;
 }
+.session-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.game-pause {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid #9ab0c236;
+  border-radius: 9px;
+  color: #ecf7fb;
+  background: #26394b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+.game-pause:hover {
+  border-color: #22d3ee;
+  background: #30475b;
+}
+.game-pause[hidden] {
+  display: none !important;
+}
 .game {
   width: 100%;
   aspect-ratio: 3 / 2;
@@ -276,6 +299,9 @@ h1 em {
 }
 .touch-controls {
   display: none;
+}
+.touch-controls[hidden] {
+  display: none !important;
 }
 .controls {
   grid-column: 1 / -1;
@@ -451,8 +477,12 @@ footer {
     border-radius: 14px;
   }
   .panel-head {
-    height: 28px;
+    height: 36px;
     font-size: 8px;
+  }
+  .game-pause {
+    min-height: 34px;
+    font-size: 11px;
   }
   .game {
     border-radius: 7px;
@@ -567,14 +597,14 @@ footer {
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .topbar {
-    height: 42px;
-    flex-basis: 42px;
+    height: 38px;
+    flex-basis: 38px;
   }
   .shell {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 8px 12px;
+    gap: 6px;
+    padding: 6px 12px;
   }
   .intro,
   .controls,
@@ -582,24 +612,25 @@ footer {
     display: none;
   }
   .game-panel {
-    width: min(70vw, 650px);
+    width: min(70vw, calc(100svh - 50px));
     justify-self: center;
+    padding-bottom: 2px;
   }
   .panel-head {
-    height: 24px;
+    height: 30px;
   }
   .touch-controls {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 8px;
-    padding: 6px 10px 2px;
+    gap: 6px;
+    padding: 4px 6px 1px;
   }
   .touch-control {
     height: 42px;
   }
   footer {
-    min-height: 31px;
-    flex-basis: 31px;
+    min-height: 28px;
+    flex-basis: 28px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
