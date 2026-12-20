@@ -17,13 +17,13 @@ export const EMPTY_CONTROLS: ControlState = {
 };
 
 export class InputState {
-  private readonly activePointers = new Map<number, ControlAction>();
+  private readonly activePointers = new Map<string | number, ControlAction>();
 
-  press(action: ControlAction, pointerId: number): void {
+  press(action: ControlAction, pointerId: string | number): void {
     this.activePointers.set(pointerId, action);
   }
 
-  release(pointerId: number): void {
+  release(pointerId: string | number): void {
     this.activePointers.delete(pointerId);
   }
 

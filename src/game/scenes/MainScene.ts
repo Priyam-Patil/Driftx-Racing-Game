@@ -37,6 +37,7 @@ export class MainScene extends Phaser.Scene {
   private collected = new Set<string>();
   private readonly inputState = new InputState();
   private readonly touchHandlers: Array<() => void> = [];
+  private readonly touchActions = new Map<number, ControlAction>();
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private mode: Mode = 'menu';
   private run: RunState = createRun();
@@ -881,6 +882,39 @@ export class MainScene extends Phaser.Scene {
   }
 
   private bindTouchControls(): void {
+    const touchStart = (event: TouchEvent): void => {
+      const target =
+        event.target instanceof Element
+          ? event.target.closest<HTMLButtonElement>('.touch-control[data-control]')
+          : null;
+      const action = target?.dataset.control as ControlAction | undefined;
+      if (this.mode !== 'playing' || !target || !action) return;
+      event.preventDefault();
+      for (const touch of Array.from(event.changedTouches)) {
+        const key = `touch-${touch.identifier}`;
+        this.touchActions.set(touch.identifier, action);
+        this.inputState.press(action, key);
+        target.classList.add('is-pressed');
+      }
+    };
+    const touchRelease = (event: TouchEvent): void => {
+      for (const touch of Array.from(event.changedTouches)) {
+        const action = this.touchActions.get(touch.identifier);
+        this.touchActions.delete(touch.identifier);
+        this.inputState.release(`touch-${touch.identifier}`);
+        if (!action) continue;
+        const button = document.querySelector<HTMLButtonElement>(`[data-control="${action}"]`);
+        button?.classList.toggle('is-pressed', this.inputState.isPressed(action));
+      }
+    };
+    document.addEventListener('touchstart', touchStart, { capture: true, passive: false });
+    document.addEventListener('touchend', touchRelease, { capture: true });
+    document.addEventListener('touchcancel', touchRelease, { capture: true });
+    this.touchHandlers.push(() => {
+      document.removeEventListener('touchstart', touchStart, true);
+      document.removeEventListener('touchend', touchRelease, true);
+      document.removeEventListener('touchcancel', touchRelease, true);
+    });
     if (this.mobilePauseButton) {
       const pause = (): void => {
         if (this.mode !== 'playing') return;
@@ -924,6 +958,7 @@ export class MainScene extends Phaser.Scene {
 
   private resetControls(): void {
     this.inputState.reset();
+    this.touchActions.clear();
     Object.values(this.keys ?? {}).forEach((key) => key.reset());
     document
       .querySelectorAll('.touch-control.is-pressed')
