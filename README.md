@@ -31,14 +31,14 @@ DriftX is a fast-paced 2D arcade racing game where players dodge traffic, collec
 
 ## 🎮 Game Controls
 
-| Action | Keyboard |
-|---|---|
-| Steer Left | A / ← |
-| Steer Right | D / → |
-| Accelerate | W / ↑ |
-| Brake | S / ↓ |
-| Nitro Boost | Space |
-| Pause / Resume | Esc |
+| Action         | Keyboard |
+| -------------- | -------- |
+| Steer Left     | A / ←    |
+| Steer Right    | D / →    |
+| Accelerate     | W / ↑    |
+| Brake          | S / ↓    |
+| Nitro Boost    | Space    |
+| Pause / Resume | Esc      |
 
 Mobile players can use the built-in touch controls.
 

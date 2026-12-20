@@ -74,6 +74,9 @@ export class MainScene extends Phaser.Scene {
   };
 
   private readonly onWindowBlur = (): void => this.autoPause();
+  private readonly onViewportChange = (): void => {
+    this.setTouchControlsVisible(this.mode === 'playing');
+  };
 
   private readonly onPauseKeyDown = (event: KeyboardEvent): void => {
     if (event.repeat) return;
@@ -209,12 +212,14 @@ export class MainScene extends Phaser.Scene {
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     window.addEventListener('blur', this.onWindowBlur);
     window.addEventListener('keydown', this.onPauseKeyDown);
+    window.addEventListener('resize', this.onViewportChange);
     this.events.once('shutdown', () => {
       this.input.keyboard?.removeAllKeys(true);
       window.removeEventListener('driftx:soundchange', this.onSoundChange);
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
       window.removeEventListener('blur', this.onWindowBlur);
       window.removeEventListener('keydown', this.onPauseKeyDown);
+      window.removeEventListener('resize', this.onViewportChange);
       if (this.overlaySoundListener)
         window.removeEventListener('driftx:soundchange', this.overlaySoundListener);
       for (const cleanup of this.touchHandlers) cleanup();
@@ -285,6 +290,7 @@ export class MainScene extends Phaser.Scene {
 
   private start(): void {
     this.game.canvas.focus({ preventScroll: true });
+    this.setImmersiveMode(true);
     void audio.unlock();
     this.mode = 'countdown';
     this.run = createRun();
@@ -313,7 +319,7 @@ export class MainScene extends Phaser.Scene {
     this.hud.setVisible(true);
     this.nitroBar.setVisible(true);
     this.nitroLabel.setVisible(true);
-    this.soundButton.setVisible(true);
+    this.soundButton.setVisible(!this.isImmersiveMode());
     this.setTouchControlsVisible(false);
     this.comboText.setVisible(false);
     this.setSession('GET READY');
@@ -511,7 +517,7 @@ export class MainScene extends Phaser.Scene {
     this.mode = this.countdownWasPaused ? 'countdown' : 'playing';
     this.overlay.setVisible(false);
     this.shade.setVisible(false);
-    this.soundButton.setVisible(!this.countdownWasPaused);
+    this.soundButton.setVisible(!this.countdownWasPaused && !this.isImmersiveMode());
     this.setTouchControlsVisible(!this.countdownWasPaused);
     this.game.canvas.focus({ preventScroll: true });
     if (!this.countdownWasPaused) {
@@ -525,6 +531,7 @@ export class MainScene extends Phaser.Scene {
 
   private showMenu(): void {
     this.mode = 'menu';
+    this.setImmersiveMode(false);
     this.resetControls();
     audio.setEngineRunning(false);
     this.countdownText.setVisible(false);
@@ -854,9 +861,29 @@ export class MainScene extends Phaser.Scene {
 
   private setTouchControlsVisible(visible: boolean): void {
     const touchLayout = window.innerWidth <= 700 || window.matchMedia('(pointer: coarse)').matches;
-    if (this.touchControls) this.touchControls.hidden = !visible;
-    if (this.mobilePauseButton) this.mobilePauseButton.hidden = !visible || !touchLayout;
-    this.pauseButton?.setVisible(visible && !touchLayout);
+    if (this.touchControls) this.touchControls.hidden = !visible || !touchLayout;
+    if (this.mobilePauseButton) this.mobilePauseButton.hidden = !visible;
+    this.pauseButton?.setVisible(visible && !touchLayout && !this.isImmersiveMode());
+  }
+
+  private isImmersiveMode(): boolean {
+    return document.documentElement.classList.contains('game-immersive');
+  }
+
+  private setImmersiveMode(immersive: boolean): void {
+    const app = document.querySelector<HTMLElement>('#app');
+    if (!app) return;
+    document.documentElement.classList.toggle('game-immersive', immersive);
+    if (immersive) {
+      this.soundButton?.setVisible(false);
+      if (document.fullscreenElement !== app && app.requestFullscreen) {
+        void app.requestFullscreen().catch(() => {
+          // Fullscreen may be unavailable or denied; the fixed viewport layout remains active.
+        });
+      }
+    } else if (document.fullscreenElement === app && document.exitFullscreen) {
+      void document.exitFullscreen().catch(() => undefined);
+    }
   }
 
   private isCompactLayout(): boolean {

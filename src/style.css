@@ -695,6 +695,207 @@ footer {
     flex-basis: 28px;
   }
 }
+html.game-immersive,
+html.game-immersive body {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html.game-immersive #app {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: #07111d;
+}
+html.game-immersive .topbar {
+  position: absolute;
+  z-index: 110;
+  inset: 0 0 auto;
+  width: 100%;
+  height: calc(58px + env(safe-area-inset-top));
+  flex-basis: calc(58px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+html.game-immersive .topbar > * {
+  pointer-events: auto;
+}
+html.game-immersive .brand,
+html.game-immersive .top-tag {
+  display: none;
+}
+html.game-immersive .sound-toggle {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 10px);
+  right: max(14px, env(safe-area-inset-right));
+  min-height: 44px;
+  padding: 0 12px;
+  background: #142438ef;
+  border-color: #9ab0c25c;
+  box-shadow: 0 5px 18px #02091470;
+}
+html.game-immersive .shell {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+html.game-immersive .intro,
+html.game-immersive .controls,
+html.game-immersive footer {
+  display: none !important;
+}
+html.game-immersive .game-panel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: #07111d;
+  box-shadow: none;
+}
+html.game-immersive .game-panel::before,
+html.game-immersive .panel-foot {
+  display: none;
+}
+html.game-immersive .panel-head {
+  position: absolute;
+  z-index: 110;
+  inset: 0;
+  height: 0;
+  padding: 0;
+  pointer-events: none;
+}
+html.game-immersive .panel-head > span:first-child,
+html.game-immersive #session-label {
+  display: none;
+}
+html.game-immersive .session-actions {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 10px);
+  right: max(116px, calc(env(safe-area-inset-right) + 116px));
+  gap: 0;
+  pointer-events: auto;
+}
+html.game-immersive .game-pause {
+  min-width: 52px;
+  min-height: 44px;
+  border-color: #9ab0c25c;
+  background: #142438ef;
+  box-shadow: 0 5px 18px #02091470;
+  font-size: 13px;
+}
+html.game-immersive .game {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  touch-action: none;
+}
+html.game-immersive .touch-controls:not([hidden]) {
+  position: absolute;
+  z-index: 105;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html.game-immersive .touch-steering,
+html.game-immersive .touch-actions {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+html.game-immersive .touch-control {
+  position: absolute;
+  width: 70px;
+  min-width: 60px;
+  height: 70px;
+  min-height: 60px;
+  padding: 6px;
+  border-radius: 20px;
+  gap: 3px;
+  pointer-events: auto;
+  touch-action: none;
+}
+html.game-immersive .touch-steer[data-control='left'] {
+  bottom: calc(env(safe-area-inset-bottom) + 18px);
+  left: max(16px, env(safe-area-inset-left));
+}
+html.game-immersive .touch-steer[data-control='right'] {
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom) + 18px);
+}
+html.game-immersive .touch-go {
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  width: 84px;
+  height: 84px;
+  transform: translateX(-50%);
+  border-radius: 24px;
+  font-size: 25px;
+}
+html.game-immersive .touch-brake {
+  left: calc(50% - 124px);
+  bottom: calc(env(safe-area-inset-bottom) + 112px);
+}
+html.game-immersive .touch-boost {
+  right: calc(50% - 124px);
+  bottom: calc(env(safe-area-inset-bottom) + 112px);
+  width: 70px;
+  height: 70px;
+  flex-direction: column;
+  gap: 2px;
+}
+html.game-immersive .touch-go.is-pressed {
+  transform: translateX(-50%) translateY(2px) scale(0.97);
+}
+html.game-immersive .touch-control.is-pressed {
+  filter: brightness(1.2);
+}
+@media (max-width: 350px) {
+  html.game-immersive .touch-control {
+    width: 64px;
+    height: 64px;
+  }
+  html.game-immersive .touch-go {
+    width: 76px;
+    height: 76px;
+  }
+  html.game-immersive .touch-brake {
+    left: calc(50% - 114px);
+    bottom: calc(env(safe-area-inset-bottom) + 104px);
+  }
+  html.game-immersive .touch-boost {
+    right: calc(50% - 114px);
+    bottom: calc(env(safe-area-inset-bottom) + 104px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
