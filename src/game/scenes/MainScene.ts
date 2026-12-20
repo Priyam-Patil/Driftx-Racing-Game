@@ -105,7 +105,7 @@ export class MainScene extends Phaser.Scene {
     document.querySelector('#session-label')!.textContent = 'IN DRIVE';
   }
   private spawnTraffic(): void {
-    const lanes = [330, 450, 570];
+    const lanes = [270, 450, 630];
     const lane = Phaser.Utils.Array.GetRandom(lanes);
     if (this.traffic.some((car) => Math.abs(car.x - lane) < 5 && car.y < 220)) return;
     const car = new Vehicle(this, lane, -70, 'traffic');
