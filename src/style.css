@@ -739,10 +739,15 @@ html.game-immersive .sound-toggle {
   top: calc(env(safe-area-inset-top) + 10px);
   right: max(14px, env(safe-area-inset-right));
   min-height: 44px;
-  padding: 0 12px;
+  width: 44px;
+  padding: 0;
+  justify-content: center;
   background: #142438ef;
   border-color: #9ab0c25c;
   box-shadow: 0 5px 18px #02091470;
+}
+html.game-immersive .sound-toggle .sound-label {
+  display: none;
 }
 html.game-immersive .shell {
   position: absolute;
@@ -791,7 +796,7 @@ html.game-immersive #session-label {
 html.game-immersive .session-actions {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 10px);
-  right: max(116px, calc(env(safe-area-inset-right) + 116px));
+  right: max(68px, calc(env(safe-area-inset-right) + 68px));
   gap: 0;
   pointer-events: auto;
 }
@@ -842,6 +847,36 @@ html.game-immersive .touch-control {
   gap: 3px;
   pointer-events: auto;
   touch-action: none;
+  color: #eaf4f8;
+  background: linear-gradient(150deg, #354960, #223146);
+  border: 1px solid #a9c0d258;
+  box-shadow:
+    0 3px 0 #101827,
+    0 6px 12px #02091470,
+    inset 0 1px #ffffff20;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+}
+html.game-immersive .touch-control small {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+html.game-immersive .touch-steer {
+  color: #a5f3fc;
+  border-color: #22d3ee85;
+  background: linear-gradient(150deg, #164b5b, #19364a);
+}
+html.game-immersive .touch-go {
+  color: #a7f3d0;
+  border-color: #34d3998a;
+  background: linear-gradient(150deg, #17634f, #174236);
+}
+html.game-immersive .touch-brake {
+  color: #fecdd3;
+  border-color: #fb718585;
+  background: linear-gradient(150deg, #763242, #492938);
 }
 html.game-immersive .touch-steer[data-control='left'] {
   bottom: calc(env(safe-area-inset-bottom) + 18px);
@@ -871,6 +906,15 @@ html.game-immersive .touch-boost {
   height: 70px;
   flex-direction: column;
   gap: 2px;
+  color: #ffca8a;
+  border-color: #f973168f;
+  background: linear-gradient(150deg, #754019, #4c301d);
+}
+html.game-immersive .touch-boost span {
+  font-size: 20px;
+}
+html.game-immersive .touch-boost small {
+  font-size: 10px;
 }
 html.game-immersive .touch-go.is-pressed {
   transform: translateX(-50%) translateY(2px) scale(0.97);
