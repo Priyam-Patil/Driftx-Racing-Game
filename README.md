@@ -1,48 +1,64 @@
-# 🏎️ DriftX
+# 🏎️ DriftX — Racing Game
 
-**Drive. Dodge. Drift. Dominate.**
+### ⚡ Drive. Dodge. Drift. Dominate.
 
-DriftX is a fast-paced 2D arcade racing game where players dodge traffic, collect coins, use nitro boosts, and compete against their personal best scores.
+DriftX is a fast-paced 2D endless arcade racing game featuring immersive fullscreen gameplay, dynamic traffic, nitro boosts, coin collection, and responsive driving controls.
 
-## 🚀 Live Demo
+**🔷 TypeScript | 🎮 Phaser 3 | ⚡ Vite | 🎨 CSS3 | 🚀 Vercel**
 
-🔗 [Play DriftX](https://driftx-racing-game.vercel.app/)
+## 🔗 Explore the Project
 
-## ✨ Features
+- 🎮 [Play Live Game](https://driftx-racing-game.vercel.app/)
+- 💻 [GitHub Repository](https://github.com/Priyam-Patil/Driftx-Racing-Game)
 
-- 🏎️ Endless arcade racing with dynamic traffic
-- ⚡ Nitro boosts and progressive difficulty
-- 🪙 Coin collection and near-miss scoring
-- 🏆 Personal best scores and persistent statistics
-- 🔊 Sound effects with ON/OFF controls
-- 📱 Responsive design and mobile touch controls
-- 🎮 Smooth gameplay and visual effects
-- ⏸️ Pause, resume, restart, and automatic pause
+## 🌟 Key Features
 
-## 🛠️ Tech Stack
-
-- **TypeScript** — Game logic
-- **Phaser 3** — Game engine
-- **Vite** — Development and build tooling
-- **HTML5 & CSS3** — Responsive user interface
-- **Web Audio API** — Sound effects
-- **LocalStorage** — Persistent game statistics
-- **Vercel** — Deployment
+- 🏎️ Endless arcade racing with dynamic traffic.
+- 🖥️ Immersive fullscreen gameplay.
+- ⚡ Nitro boosts and progressive difficulty.
+- 🪙 Coin collection and near-miss scoring.
+- 🔥 Drift effects, skid marks, sparks, and boost animations.
+- 🏆 Personal best scores and persistent game statistics.
+- 📱 Responsive mobile controls with comfortable button spacing.
+- 🔊 Sound effects with ON/OFF controls.
+- ⏸️ Pause, resume, restart, and automatic pause.
+- 🎨 Modern racing-inspired user interface.
 
 ## 🎮 Game Controls
 
-| Action         | Keyboard |
-| -------------- | -------- |
-| Steer Left     | A / ←    |
-| Steer Right    | D / →    |
-| Accelerate     | W / ↑    |
-| Brake          | S / ↓    |
-| Nitro Boost    | Space    |
-| Pause / Resume | Esc      |
+### 💻 Desktop Controls
 
-Mobile players can use the built-in touch controls.
+| Action | Keyboard |
+|---|---|
+| ⬅️ Steer Left | A / ← |
+| ➡️ Steer Right | D / → |
+| ⬆️ Accelerate | W / ↑ |
+| 🛑 Brake | S / ↓ |
+| ⚡ Nitro Boost | Space |
+| ⏸️ Pause / Resume | Esc |
 
-## 📦 Local Setup
+### 📱 Mobile Controls
+
+- **LEFT & RIGHT:** Positioned at opposite bottom corners.
+- **GO:** Centered acceleration button.
+- **BRAKE & NITRO:** Separate driving buttons.
+- **Pause & Sound:** Accessible from the top-right corner.
+
+Designed for comfortable touch-based gameplay with fullscreen support and simultaneous touch inputs.
+
+## 🛠️ Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| 🔷 TypeScript | Game logic and development |
+| 🎮 Phaser 3 | Game engine and physics |
+| ⚡ Vite | Development and build tooling |
+| 🎨 HTML5 & CSS3 | Responsive user interface |
+| 🔊 Web Audio API | Game sound effects |
+| 💾 LocalStorage | Persistent game statistics |
+| 🚀 Vercel | Production deployment |
+
+## ⚙️ Local Installation
 
 ```bash
 git clone https://github.com/Priyam-Patil/Driftx-Racing-Game.git
@@ -51,18 +67,13 @@ npm ci
 npm run dev
 ```
 
-## 🧪 Testing & Build
-
-```bash
-npm test
-npm run build
-```
+**No registration, backend server, or database is required.**
 
 ## 👨‍💻 Developer
 
 **Priyam Patil**
 
-[GitHub](https://github.com/Priyam-Patil)
+🐙 [GitHub Profile](https://github.com/Priyam-Patil)
 
 ---
 
