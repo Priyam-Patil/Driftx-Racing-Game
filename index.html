@@ -55,41 +55,50 @@
           </div>
           <div id="game" class="game"></div>
           <div class="touch-controls" role="group" aria-label="Touch driving controls" hidden>
-            <button class="touch-control" type="button" data-control="left" aria-label="Steer left">
-              ←
-            </button>
-            <button
-              class="touch-control"
-              type="button"
-              data-control="right"
-              aria-label="Steer right"
-            >
-              →
-            </button>
-            <button
-              class="touch-control touch-action"
-              type="button"
-              data-control="accelerate"
-              aria-label="Accelerate"
-            >
-              GO
-            </button>
-            <button
-              class="touch-control touch-action"
-              type="button"
-              data-control="brake"
-              aria-label="Brake"
-            >
-              BRAKE
-            </button>
-            <button
-              class="touch-control touch-boost"
-              type="button"
-              data-control="nitro"
-              aria-label="Nitro boost"
-            >
-              NITRO
-            </button>
+            <div class="touch-steering" role="group" aria-label="Steering">
+              <button
+                class="touch-control touch-steer"
+                type="button"
+                data-control="left"
+                aria-label="Steer left"
+              >
+                <span aria-hidden="true">←</span><small>LEFT</small>
+              </button>
+              <button
+                class="touch-control touch-steer"
+                type="button"
+                data-control="right"
+                aria-label="Steer right"
+              >
+                <span aria-hidden="true">→</span><small>RIGHT</small>
+              </button>
+            </div>
+            <div class="touch-actions" role="group" aria-label="Speed controls">
+              <button
+                class="touch-control touch-go"
+                type="button"
+                data-control="accelerate"
+                aria-label="Accelerate"
+              >
+                <span aria-hidden="true">▲</span><small>GO</small>
+              </button>
+              <button
+                class="touch-control touch-brake"
+                type="button"
+                data-control="brake"
+                aria-label="Brake"
+              >
+                <span aria-hidden="true">▼</span><small>BRAKE</small>
+              </button>
+              <button
+                class="touch-control touch-boost"
+                type="button"
+                data-control="nitro"
+                aria-label="Nitro boost"
+              >
+                <span aria-hidden="true">ϟ</span><small>NITRO</small>
+              </button>
+            </div>
           </div>
           <div class="panel-foot">
             <span>DRIVER <b>01</b></span
