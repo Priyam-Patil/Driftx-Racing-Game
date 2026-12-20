@@ -883,19 +883,21 @@ export class MainScene extends Phaser.Scene {
 
   private bindTouchControls(): void {
     const touchStart = (event: TouchEvent): void => {
-      const target =
-        event.target instanceof Element
-          ? event.target.closest<HTMLButtonElement>('.touch-control[data-control]')
-          : null;
-      const action = target?.dataset.control as ControlAction | undefined;
-      if (this.mode !== 'playing' || !target || !action) return;
-      event.preventDefault();
+      if (this.mode !== 'playing') return;
+      let handled = false;
       for (const touch of Array.from(event.changedTouches)) {
+        const target = document
+          .elementFromPoint(touch.clientX, touch.clientY)
+          ?.closest<HTMLButtonElement>('.touch-control[data-control]');
+        const action = target?.dataset.control as ControlAction | undefined;
+        if (!target || !action) continue;
+        handled = true;
         const key = `touch-${touch.identifier}`;
         this.touchActions.set(touch.identifier, action);
         this.inputState.press(action, key);
         target.classList.add('is-pressed');
       }
+      if (handled) event.preventDefault();
     };
     const touchRelease = (event: TouchEvent): void => {
       for (const touch of Array.from(event.changedTouches)) {
